@@ -2,7 +2,7 @@
 [CmdletBinding()]
 param(
     [Parameter(Position = 0)]
-    [ValidateSet('codex', 'claude')]
+    [ValidateSet('codex', 'claude', 'antigravity', 'all')]
     [string]$Agent = 'codex',
 
     [Alias('p', '-path')]
@@ -17,10 +17,12 @@ $ErrorActionPreference = 'Stop'
 
 if ($Help) {
     Write-Output @'
-Usage: ./install.ps1 [codex|claude] [-Path DIRECTORY]
+Usage: ./install.ps1 [codex|claude|antigravity|all] [-Path DIRECTORY]
 
   codex              Install to ~/.codex/skills (default)
   claude             Install to ~/.claude/skills
+  antigravity        Install to ~/.gemini/skills
+  all                Install to ~/.agents/skills (shared directory)
   -Path, --path, -p  Override the destination skills folder
   -Help, -h          Show this help
 
@@ -65,8 +67,12 @@ function Get-PhysicalPath {
 try {
     $repoDir = Get-PhysicalPath $PSScriptRoot
     if (-not $Path) {
-        $agentFolder = '.codex'
-        if ($Agent -eq 'claude') { $agentFolder = '.claude' }
+        $agentFolder = switch ($Agent) {
+            'codex' { '.codex' }
+            'claude' { '.claude' }
+            'antigravity' { '.gemini' }
+            'all' { '.agents' }
+        }
         $Path = Join-Path (Join-Path $HOME $agentFolder) 'skills'
     }
     if ($Path -eq '~') {

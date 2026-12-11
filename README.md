@@ -24,6 +24,15 @@ agent-skills/
 
 脚本将每个 skill 文件夹链接到安装目录，修改仓库中的内容会直接生效，无需重新复制。新增 skill 后再运行一次即可。
 
+| 参数 | 安装目录 |
+| --- | --- |
+| `codex`（默认） | `~/.codex/skills` |
+| `claude` | `~/.claude/skills` |
+| `antigravity` | `~/.gemini/skills` |
+| `all` | `~/.agents/skills`（共享目录） |
+
+`all` 表示安装到 `.agents` 共享目录。自定义安装目录时直接使用 `--path` / `-p`，无需指定 agent；若同时指定，以自定义路径为准。
+
 ### Linux
 
 ```bash
@@ -34,8 +43,14 @@ bash install.sh codex
 # 安装到 Claude Code
 bash install.sh claude
 
+# 安装到 Antigravity
+bash install.sh antigravity
+
+# 安装到 .agents 共享目录
+bash install.sh all
+
 # 自定义安装目录；-p 与 --path 等效
-bash install.sh -p "$HOME/.agents/skills"
+bash install.sh -p "/custom/skills"
 
 # 查看帮助
 bash install.sh --help
@@ -51,8 +66,14 @@ bash install.sh --help
 # 安装到 Claude Code
 .\install.ps1 claude
 
+# 安装到 Antigravity
+.\install.ps1 antigravity
+
+# 安装到 .agents 共享目录
+.\install.ps1 all
+
 # PowerShell 支持 -Path、--path 和 -p
-.\install.ps1 -p "$HOME\.agents\skills"
+.\install.ps1 -p 'D:\My Agent\skills'
 
 # 查看帮助
 .\install.ps1 -Help
