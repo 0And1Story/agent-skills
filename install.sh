@@ -1,21 +1,23 @@
 #!/usr/bin/env bash
-# Linux installer. Requires Bash and GNU coreutils (realpath, mkdir, ln).
+# Linux installer. Requires Bash and GNU coreutils.
 set -euo pipefail
 
 usage() {
     cat <<'EOF'
-Usage: bash install.sh [codex|claude|antigravity|all] [-p|--path DIRECTORY]
+Usage: bash install.sh [codex|claude|antigravity|all] [--copy] [-p|--path DIRECTORY]
 
-Link each non-hidden directory beside this script into an agent's skills folder.
+Install each non-hidden directory beside this script into a skills folder.
 
   codex                  Install to ~/.codex/skills (default)
   claude                 Install to ~/.claude/skills
   antigravity            Install to ~/.gemini/config/skills
   all                    Install to ~/.agents/skills (shared directory)
+  --copy                 Copy instead of linking
   -p, --path DIRECTORY    Override the destination skills folder
   -h, --help              Show this help
 
-Existing entries are never overwritten. Conflicts cause exit status 1.
+Copy mode can replace links pointing to this source.
+Unrelated existing entries are never overwritten. Conflicts cause exit status 1.
 EOF
 }
 
@@ -27,6 +29,7 @@ argument_error() {
 
 agent=codex
 agent_seen=false
+copy_mode=false
 destination=
 while (( $# > 0 )); do
     case "$1" in
@@ -50,6 +53,7 @@ while (( $# > 0 )); do
             [[ -n $destination ]] || argument_error '--path requires a directory.'
             shift
             ;;
+        --copy) copy_mode=true; shift ;;
         -h|--help) usage; exit 0 ;;
         *) argument_error "Unknown argument: $1" ;;
     esac
@@ -93,7 +97,9 @@ for source in "$repo_dir"/*; do
     skills+=("$source")
 done
 
-printf 'Agent: %s\nDestination: %s\n' "$agent" "$destination"
+mode=link
+if [[ $copy_mode == true ]]; then mode=copy; fi
+printf 'Agent: %s\nMode: %s\nDestination: %s\n' "$agent" "$mode" "$destination"
 if (( ${#skills[@]} == 0 )); then
     printf 'No skill directories found. Nothing to install.\n'
     exit 0
@@ -107,11 +113,28 @@ for source in "${skills[@]}"; do
     name=${source##*/}
     link=$destination/$name
     if [[ -e $link || -L $link ]]; then
-        if [[ -L $link && $link -ef $source ]]; then
+        if [[ $copy_mode == true && -L $link && $link -ef $source ]]; then
+            # Remove only the matching link, never its source directory.
+            if ! rm -- "$link"; then
+                failed=$((failed + 1))
+                continue
+            fi
+        elif [[ $copy_mode == false && -L $link && $link -ef $source ]]; then
             printf '[OK] %s is already linked.\n' "$name"
             unchanged=$((unchanged + 1))
+            continue
         else
             printf '[CONFLICT] %s already exists; left untouched.\n' "$link" >&2
+            failed=$((failed + 1))
+            continue
+        fi
+    fi
+    if [[ $copy_mode == true ]]; then
+        if cp -RL -- "$source" "$link"; then
+            printf '[COPY] %s -> %s\n' "$source" "$link"
+            installed=$((installed + 1))
+        else
+            printf '[ERROR] Could not copy %s.\n' "$name" >&2
             failed=$((failed + 1))
         fi
     elif ln -sT -- "$source" "$link"; then

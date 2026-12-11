@@ -22,7 +22,7 @@ agent-skills/
 
 ## 安装
 
-脚本将每个 skill 文件夹链接到安装目录，修改仓库中的内容会直接生效，无需重新复制。新增 skill 后再运行一次即可。
+脚本默认将每个 skill 文件夹链接到安装目录，修改仓库中的内容会直接生效。加上 `--copy` 则直接复制为真实目录，不提供后续更新或同步功能。新增 skill 后再运行一次即可。
 
 | 参数 | 安装目录 |
 | --- | --- |
@@ -46,6 +46,9 @@ bash install.sh claude
 # 安装到 Antigravity
 bash install.sh antigravity
 
+# 使用复制模式，绕过 Antigravity 的链接发现问题
+bash install.sh antigravity --copy
+
 # 安装到 .agents 共享目录
 bash install.sh all
 
@@ -68,6 +71,9 @@ bash install.sh --help
 
 # 安装到 Antigravity
 .\install.ps1 antigravity
+
+# PowerShell 支持 --copy 和 -Copy
+.\install.ps1 antigravity --copy
 
 # 安装到 .agents 共享目录
 .\install.ps1 all

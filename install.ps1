@@ -9,6 +9,9 @@ param(
     [ValidateNotNullOrEmpty()]
     [string]$Path,
 
+    [Alias('-copy')]
+    [switch]$Copy,
+
     [Alias('h')]
     [switch]$Help
 )
@@ -17,17 +20,19 @@ $ErrorActionPreference = 'Stop'
 
 if ($Help) {
     Write-Output @'
-Usage: ./install.ps1 [codex|claude|antigravity|all] [-Path DIRECTORY]
+Usage: ./install.ps1 [codex|claude|antigravity|all] [--copy] [-Path DIRECTORY]
 
   codex              Install to ~/.codex/skills (default)
   claude             Install to ~/.claude/skills
   antigravity        Install to ~/.gemini/config/skills
   all                Install to ~/.agents/skills (shared directory)
+  -Copy, --copy      Copy instead of linking
   -Path, --path, -p  Override the destination skills folder
   -Help, -h          Show this help
 
-Windows uses directory junctions; other platforms use symbolic links.
-Existing entries are never overwritten. Conflicts cause exit status 1.
+Without --copy, Windows uses directory junctions; other platforms use symlinks.
+Copy mode can replace links pointing to this source.
+Unrelated existing entries are never overwritten. Conflicts cause exit status 1.
 '@
     exit 0
 }
@@ -97,6 +102,9 @@ try {
     }
 
     Write-Output "Agent: $Agent"
+    $mode = 'link'
+    if ($Copy) { $mode = 'copy' }
+    Write-Output "Mode: $mode"
     Write-Output "Destination: $destination"
     if ($skills.Count -eq 0) {
         Write-Output 'No skill directories found. Nothing to install.'
@@ -135,16 +143,26 @@ try {
                         $matches = (Test-IsWithin $target $sourcePath) -and (Test-IsWithin $sourcePath $target)
                     }
                 }
-                if ($matches) {
+                if ($Copy -and $matches) {
+                    # Remove only the matching directory link, never its source.
+                    [System.IO.Directory]::Delete($link)
+                } elseif (-not $Copy -and $matches) {
                     Write-Output "[OK] $($skill.Name) is already linked."
                     $unchanged++
+                    continue
                 } else {
                     Write-Warning "[CONFLICT] $link already exists; left untouched."
                     $failed++
+                    continue
                 }
-                continue
             }
 
+            if ($Copy) {
+                Copy-Item -LiteralPath $skill.FullName -Destination $link -Recurse -Force
+                Write-Output "[COPY] $($skill.FullName) -> $link"
+                $installed++
+                continue
+            }
             $literalTarget = $skill.FullName
             if ($PSVersionTable.PSVersion.Major -le 5) {
                 # Windows PowerShell interprets junction targets as wildcard paths.
