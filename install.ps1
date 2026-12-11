@@ -1,7 +1,6 @@
 # Compatible with Windows PowerShell 5.1 and PowerShell 7+.
-[CmdletBinding()]
+[CmdletBinding(PositionalBinding = $false)]
 param(
-    [Parameter(Position = 0)]
     [ValidateSet('codex', 'claude', 'antigravity', 'all')]
     [string]$Agent = 'codex',
 
@@ -13,10 +12,47 @@ param(
     [switch]$Copy,
 
     [Alias('h')]
-    [switch]$Help
+    [switch]$Help,
+
+    [Parameter(ValueFromRemainingArguments = $true)]
+    [string[]]$Arguments
 )
 
 $ErrorActionPreference = 'Stop'
+
+# Direct PowerShell calls pass GNU-style --options as ordinary arguments.
+# Parse these explicitly; native -Copy / -Path binding still works as usual.
+try {
+    $agentSeen = $PSBoundParameters.ContainsKey('Agent')
+    for ($index = 0; $index -lt $Arguments.Count; $index++) {
+        $argument = $Arguments[$index]
+        switch ($argument) {
+            '--copy' { $Copy = $true }
+            '--help' { $Help = $true }
+            '--path' {
+                if ($index + 1 -ge $Arguments.Count -or
+                    [string]::IsNullOrEmpty($Arguments[$index + 1]) -or
+                    $Arguments[$index + 1].StartsWith('-')) {
+                    throw '--path requires a directory.'
+                }
+                $Path = $Arguments[++$index]
+            }
+            { $_.StartsWith('--path=') } {
+                $Path = $argument.Substring(7)
+                if (-not $Path) { throw '--path requires a directory.' }
+            }
+            { $_ -in @('codex', 'claude', 'antigravity', 'all') } {
+                if ($agentSeen) { throw 'Specify only one agent.' }
+                $Agent = $argument
+                $agentSeen = $true
+            }
+            default { throw "Unknown argument: $argument" }
+        }
+    }
+} catch {
+    Write-Warning $_.Exception.Message
+    exit 2
+}
 
 if ($Help) {
     Write-Output @'
