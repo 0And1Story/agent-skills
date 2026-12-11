@@ -28,7 +28,7 @@ agent-skills/
 | --- | --- |
 | `codex`（默认） | `~/.codex/skills` |
 | `claude` | `~/.claude/skills` |
-| `antigravity` | `~/.gemini/skills` |
+| `antigravity` | `~/.gemini/config/skills` |
 | `all` | `~/.agents/skills`（共享目录） |
 
 `all` 表示安装到 `.agents` 共享目录。自定义安装目录时直接使用 `--path` / `-p`，无需指定 agent；若同时指定，以自定义路径为准。

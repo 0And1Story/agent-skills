@@ -10,7 +10,7 @@ Link each non-hidden directory beside this script into an agent's skills folder.
 
   codex                  Install to ~/.codex/skills (default)
   claude                 Install to ~/.claude/skills
-  antigravity            Install to ~/.gemini/skills
+  antigravity            Install to ~/.gemini/config/skills
   all                    Install to ~/.agents/skills (shared directory)
   -p, --path DIRECTORY    Override the destination skills folder
   -h, --help              Show this help
@@ -59,7 +59,7 @@ if [[ -z $destination ]]; then
     case "$agent" in
         codex) destination=$HOME/.codex/skills ;;
         claude) destination=$HOME/.claude/skills ;;
-        antigravity) destination=$HOME/.gemini/skills ;;
+        antigravity) destination=$HOME/.gemini/config/skills ;;
         all) destination=$HOME/.agents/skills ;;
     esac
 fi

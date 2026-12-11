@@ -21,7 +21,7 @@ Usage: ./install.ps1 [codex|claude|antigravity|all] [-Path DIRECTORY]
 
   codex              Install to ~/.codex/skills (default)
   claude             Install to ~/.claude/skills
-  antigravity        Install to ~/.gemini/skills
+  antigravity        Install to ~/.gemini/config/skills
   all                Install to ~/.agents/skills (shared directory)
   -Path, --path, -p  Override the destination skills folder
   -Help, -h          Show this help
@@ -70,7 +70,7 @@ try {
         $agentFolder = switch ($Agent) {
             'codex' { '.codex' }
             'claude' { '.claude' }
-            'antigravity' { '.gemini' }
+            'antigravity' { Join-Path '.gemini' 'config' }
             'all' { '.agents' }
         }
         $Path = Join-Path (Join-Path $HOME $agentFolder) 'skills'
